@@ -197,6 +197,11 @@ function calc(c) {
   var shortageValue = shortage * avgFeedPrice;
   var stockKg = actualLeft == null ? expectedLeft : actualLeft;
   var stockValue = stockKg * avgFeedPrice;
+  var bookKg = actualLeft == null ? expectedLeft : Math.min(actualLeft, expectedLeft);
+  var feedValueProfit = bookKg * avgFeedPrice;
+  var surplusKg = feedDiff != null && feedDiff < 0 ? -feedDiff : 0;
+  var surplusValue = surplusKg * avgFeedPrice;
+  var unreconciled = surplusValue > 0.005;
 
   var medsCost = 0;
   for (i = 0; i < c.meds.length; i++) medsCost += +c.meds[i].cost || 0;
@@ -222,9 +227,11 @@ function calc(c) {
     expectedLeft: expectedLeft, actualLeft: actualLeft, feedDiff: feedDiff,
     shortage: shortage, shortageValue: shortageValue,
     stockKg: stockKg, stockValue: stockValue,
+    bookKg: bookKg, feedValueProfit: feedValueProfit,
+    surplusKg: surplusKg, surplusValue: surplusValue, unreconciled: unreconciled,
     medsCost: medsCost, otherCost: otherCost,
     cashOut: cashOut, cashNet: cashNet, birdValue: birdValue,
-    totalCost: totalCost, profit: profit, totalGain: totalGain,
+    totalCost: totalCost, profit: profit, totalGain: totalGain, closingBalance: profit,
     revenue: revenue, lastPrice: lastPrice,
     avgPrice: sold > 0 ? revenue / sold : lastPrice,
     pricePerKg: (w > 0 && sold > 0) ? (revenue / sold) / w : 0,
@@ -433,7 +440,8 @@ function renderHome() {
       var x = closed[j], sn = x.snap || {};
       h += '<div class="li"><div class="grow"><div class="t">' + esc(x.name || 'دورة') + '</div>' +
         '<div class="s">' + esc(x.startDate) + ' → ' + esc(x.closedAt) +
-        ' · ربح ' + money(sn.profit || 0) + ' · كاش ' + money(sn.cashNet || 0) + '</div></div>' +
+        ' · ربح ' + money(sn.profit || 0) + ' · كاش ' + money(sn.cashNet || 0) +
+        (sn.pendingReconcile ? ' · ⚠️ محتاج مراجعة الجرد' : '') + '</div></div>' +
         '<div class="acts"><button class="mini" data-act="report" data-id="' + x.id + '">📄</button>' +
         '<button class="mini" data-act="export" data-id="' + x.id + '">⤓</button></div></div>';
     }
@@ -496,7 +504,9 @@ function compareHTML(c) {
   var k = r.k, profitPct = r.opening > 0 ? (k.profit / r.opening) * 100 : null;
   var h = '<div class="card"><h3>🔗 مقارنة بـ«' + esc(r.prev.name || 'الدورة اللي قبلها') + '»</h3>';
   h += '<div class="note">رأس المال اللي جاي من الدورة اللي قبلها (كاش + علف + طيور): <b>' + money(r.opening) + '</b>' +
-    (profitPct == null ? '' : ' · ربح الدورة دي <b class="' + (profitPct >= 0 ? 'pos' : 'neg') + '">' + pct(profitPct) + '</b> من رأس المال') + '</div>';
+    (profitPct == null ? '' : ' · ربح الدورة دي <b class="' + (profitPct >= 0 ? 'pos' : 'neg') + '">' + pct(profitPct) + '</b> من رأس المال') + '</div>' +
+    (r.pk.unreconciled ? '<div class="due-badge">⚠️ رأس المال الجاي من «' + esc(r.prev.name || 'الدورة اللي قبلها') +
+      '» مبني على جرد علف غير مطابق (زيادة ' + n0(r.pk.surplusKg) + ' كجم). راجعه قبل ما تعتمد المقارنة.</div>' : '');
   h += '<div class="list" style="margin-top:9px">';
   for (var i = 0; i < r.rows.length; i++) {
     var x = r.rows[i];
@@ -526,11 +536,13 @@ function renderCycle(id) {
   /* 1) التسوية: كاش / علف / طيور */
   h += '<div class="card"><h3>💰 التسوية — الكسب كاش ولا علف؟</h3><div class="kpi">' +
     kpi('كاش صافي (البيع ناقص كل المدفوع)', money(k.cashNet), k.cashNet >= 0 ? 'pos' : 'neg') +
-    kpi('علف في المخزن (بسعر الشراء)', money(k.stockValue)) +
-    '<div class="k wide"><span>ربح الدورة = كاش + علف في المخزن</span><b class="' + (k.profit >= 0 ? 'pos' : 'neg') + '">' + money(k.profit) + '</b></div>' +
+    kpi('علف محتسب في الربح (بسعر الشراء)', money(k.feedValueProfit)) +
+    '<div class="k wide"><span>ربح الدورة = كاش + علف محتسب</span><b class="' + (k.profit >= 0 ? 'pos' : 'neg') + '">' + money(k.profit) + '</b></div>' +
     kpi('طيور متبقية (تقديري بسعر آخر مرحلة)', money(k.birdValue)) +
     '<div class="k wide"><span>إجمالي المكسب لو بعت الباقي</span><b class="' + (k.totalGain >= 0 ? 'pos' : 'neg') + '">' + money(k.totalGain) + '</b></div>' +
     '</div>' +
+    (k.unreconciled ? '<div class="due-badge">⚠️ الجرد فيه زيادة ' + n0(k.surplusKg) + ' كجم بقيمة ' + money(k.surplusValue) +
+      ' — مش محسوبة في الربح ولا في رأس المال. راجع الجرد وسعر الشراء قبل ما تعتمد رصيد الإقفال.</div>' : '') +
     '<div class="note" style="margin-top:9px">المدفوع: كتاكيت ' + money(k.chickCost) + ' · علف ' + money(k.feedInCost) +
     ' · أدوية ' + money(k.medsCost) + ' · مصاريف ' + money(k.otherCost) + ' = <b>' + money(k.cashOut) + '</b></div>' +
     '</div>';
@@ -623,7 +635,8 @@ function feedHTML(c) {
     if (k.feedDiff > 0.001) {
       h += '<div class="due-badge">⚠️ ناقص ' + n0(k.feedDiff) + ' كجم عن المفروض — بقيمة ' + money(k.shortageValue) + '</div>';
     } else if (k.feedDiff < -0.001) {
-      h += '<div class="note" style="margin-top:9px">فيه زيادة ' + n0(-k.feedDiff) + ' كجم عن المفروض</div>';
+      h += '<div class="due-badge">⚠️ زيادة ' + n0(-k.feedDiff) + ' كجم عن المفروض — بقيمة ' + money(k.surplusValue) +
+        '. الزيادة دي مش محسوبة في الربح ولا في رأس المال، راجع الجرد وسعر الشراء.</div>';
     } else {
       h += '<div class="note" style="margin-top:9px">المخزون مطابق للمفروض ✓</div>';
     }
@@ -811,11 +824,14 @@ function handleAct(act, id) {
       return;
     case 'report': view = { name: 'report', id: id }; render(); return;
     case 'close-cycle':
-      if (confirm('تقفل الدورة؟ بياناتها هتفضل موجودة وتقريرها يتحفظ في الأرشيف.')) {
+      var ck0 = calc(c);
+      if (confirm((ck0.unreconciled ? 'الجرد فيه زيادة علف غير محتسبة في الربح. الأفضل تراجع الجرد وسعر الشراء الأول.\n\n' : '') +
+        'تقفل الدورة؟ بياناتها هتفضل موجودة وتقريرها يتحفظ في الأرشيف.')) {
         var ck = calc(c);
         c.closedAt = localISO();
         c.snap = { profit: ck.profit, cashNet: ck.cashNet, stockValue: ck.stockValue, totalGain: ck.totalGain,
-          day: ck.day, chicks: ck.chicks, mort: ck.mort, alive: ck.alive, revenue: ck.revenue, totalCost: ck.totalCost };
+          day: ck.day, chicks: ck.chicks, mort: ck.mort, alive: ck.alive, revenue: ck.revenue, totalCost: ck.totalCost,
+          pendingReconcile: ck.unreconciled, surplusValue: ck.surplusValue };
         save(); render();
       }
       return;
@@ -864,8 +880,11 @@ function exportExcel(c) {
     ['', ''],
     ['التسوية', ''],
     ['كاش صافي (البيع ناقص كل المدفوع)', Math.round(k.cashNet * 100) / 100],
-    ['قيمة العلف في المخزن', Math.round(k.stockValue * 100) / 100],
-    ['ربح الدورة (كاش + علف)', Math.round(k.profit * 100) / 100],
+    ['علف محتسب في الربح (بسعر الشراء)', Math.round(k.feedValueProfit * 100) / 100],
+    ['ربح الدورة (كاش + علف محتسب)', Math.round(k.profit * 100) / 100],
+    ['قيمة العلف في المخزن بحسب الجرد', Math.round(k.stockValue * 100) / 100],
+    ['زيادة جرد غير محتسبة في الربح', Math.round(k.surplusValue * 100) / 100],
+    ['حالة الجرد', k.unreconciled ? 'جرد غير مطابق - راجع الجرد وسعر الشراء قبل اعتماد رصيد الإقفال' : (k.actualLeft == null ? 'الجرد مش متسجل' : 'مطابق')],
     ['قيمة الطيور المتبقية (تقديري)', Math.round(k.birdValue * 100) / 100],
     ['إجمالي المكسب لو بعت الباقي', Math.round(k.totalGain * 100) / 100],
     ['', ''],
@@ -893,6 +912,7 @@ function exportExcel(c) {
     ['الجرد الفعلي (كجم)', k.actualLeft == null ? 'لسه متسجلش' : Math.round(k.actualLeft * 100) / 100],
     ['الفرق (كجم) - موجب يعني ناقص', k.feedDiff == null ? '' : Math.round(k.feedDiff * 100) / 100],
     ['قيمة النقص (جنيه)', Math.round(k.shortageValue * 100) / 100],
+    ['قيمة الزيادة غير المحتسبة (جنيه)', Math.round(k.surplusValue * 100) / 100],
     ['', ''],
     ['الأداء', ''],
     ['علف لكل فرخة (كجم)', Math.round(k.feedPerBird * 1000) / 1000],
@@ -962,12 +982,15 @@ function reportHTML(c) {
   h += '<h2>التسوية: الكسب كاش ولا علف</h2>';
   var s1 = [
     ['كاش صافي (البيع ناقص كل المدفوع)', money(k.cashNet)],
-    ['قيمة العلف في المخزن', money(k.stockValue) + ' (' + n0(k.stockKg) + ' كجم)'],
-    ['ربح الدورة = كاش + علف', money(k.profit)],
+    ['علف محتسب في الربح', money(k.feedValueProfit) + ' (' + n0(k.bookKg) + ' كجم)'],
+    ['ربح الدورة = كاش + علف محتسب', money(k.profit)],
+    ['قيمة العلف في المخزن بحسب الجرد', money(k.stockValue) + ' (' + n0(k.stockKg) + ' كجم)'],
+    ['زيادة جرد غير محتسبة في الربح', money(k.surplusValue)],
     ['قيمة الطيور المتبقية (تقديري)', money(k.birdValue)],
     ['إجمالي المكسب لو بعت الباقي', money(k.totalGain)]
   ];
   for (i = 0; i < s1.length; i++) h += '<div class="pr-k"><span>' + s1[i][0] + '</span><b>' + s1[i][1] + '</b></div>';
+  if (k.unreconciled) h += '<div class="pr-k"><span>تنبيه</span><b>الجرد غير مطابق — راجع الجرد وسعر الشراء قبل اعتماد رصيد الإقفال</b></div>';
 
   var cr = cmpRows(c);
   if (cr) {
@@ -1002,6 +1025,7 @@ function reportHTML(c) {
     '<tr><td>المفروض فاضل</td><td>' + n0(k.expectedLeft) + '</td><td></td></tr>' +
     '<tr><td>الجرد الفعلي</td><td>' + (k.actualLeft == null ? '—' : n0(k.actualLeft)) + '</td><td>' + money(k.stockValue) + '</td></tr>' +
     '<tr><td>الفرق (موجب = ناقص)</td><td>' + (k.feedDiff == null ? '—' : n0(k.feedDiff)) + '</td><td>' + money(k.shortageValue) + '</td></tr>' +
+    '<tr><td>زيادة غير محتسبة في الربح</td><td>' + n0(k.surplusKg) + '</td><td>' + money(k.surplusValue) + '</td></tr>' +
     '</table>';
   h += '<div class="pr-k"><span>علف لكل فرخة</span><b>' + n0(k.feedPerBird) + ' كجم</b></div>' +
     '<div class="pr-k"><span>معدل التحويل الغذائي</span><b>' + (k.fcr ? n0(k.fcr) : 'محتاج متوسط الوزن') + '</b></div>';
@@ -1107,6 +1131,7 @@ function checkReminders() {
   var t = localISO(), hm = nowHM(), changed = false;
   for (var i = 0; i < S.cycles.length; i++) {
     var c = S.cycles[i];
+    if (c.closedAt) continue;
     for (var j = 0; j < c.meds.length; j++) {
       var m = c.meds[j], ds = medDates(m);
       if (ds.indexOf(t) < 0) continue;
