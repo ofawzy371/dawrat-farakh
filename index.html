@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>دفتر دورات الفراخ</title>
+<meta name="theme-color" content="#0b6b3a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="دورات الفراخ">
+<link rel="manifest" href="manifest.json">
+<style>
+:root{
+  --bg:#f4f7f1;--card:#fff;--ink:#14201a;--mut:#6a7a6f;--line:#e3e9df;
+  --brand:#0b6b3a;--brand2:#0e8a4a;--soft:#e8f3ec;--warn:#b45309;--bad:#b91c1c;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+  font-family:"Segoe UI",Tahoma,"Noto Kufi Arabic",system-ui,-apple-system,sans-serif;
+  font-size:16px;line-height:1.5}
+body{padding-bottom:96px}
+.topbar{position:sticky;top:0;z-index:20;background:var(--brand);color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.12)}
+.tb-inner{display:flex;align-items:center;gap:8px;padding:9px 12px;max-width:760px;margin:0 auto;min-height:56px}
+.tb-title{flex:1;font-weight:700;font-size:17px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.icon-btn{background:rgba(255,255,255,.18);border:0;color:#fff;width:40px;height:40px;border-radius:11px;font-size:19px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.icon-btn:active{background:rgba(255,255,255,.32)}
+main{max-width:760px;margin:0 auto;padding:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px;margin-bottom:12px;box-shadow:0 1px 2px rgba(20,40,25,.04)}
+.card h3{margin:0 0 10px;font-size:16px;display:flex;align-items:center;gap:6px}
+.card h3 .cnt{color:var(--mut);font-weight:400;font-size:13px}
+.sec-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.sec-head h3{margin:0}
+.cycle-card{cursor:pointer;position:relative}
+.cc-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.cc-name{font-weight:700;font-size:17px}
+.cc-day{background:var(--soft);color:var(--brand);font-size:12px;font-weight:700;padding:3px 9px;border-radius:20px;white-space:nowrap}
+.cc-sub{color:var(--mut);font-size:13px;margin-top:2px}
+.cc-stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px}
+.cc-stats div{background:#f8faf6;border:1px solid var(--line);border-radius:10px;padding:7px 6px;text-align:center}
+.cc-stats span{display:block;font-size:11px;color:var(--mut)}
+.cc-stats b{font-size:14px;display:block;margin-top:1px}
+.pos{color:var(--brand)}
+.neg{color:var(--bad)}
+.due-badge{margin-top:9px;background:#fff5e6;border:1px solid #f6d9ae;color:var(--warn);border-radius:10px;padding:6px 9px;font-size:13px;font-weight:600}
+.kpi{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.kpi .k{background:#f8faf6;border:1px solid var(--line);border-radius:11px;padding:9px 10px}
+.kpi .k span{display:block;font-size:11.5px;color:var(--mut)}
+.kpi .k b{font-size:15.5px;display:block;margin-top:2px;word-break:break-word}
+.kpi .k.wide{grid-column:1 / -1}
+.list{display:flex;flex-direction:column;gap:8px}
+.li{display:flex;align-items:center;gap:9px;border:1px solid var(--line);border-radius:11px;padding:9px 10px;background:#fcfdfb}
+.li .grow{flex:1;min-width:0}
+.li .t{font-weight:600;font-size:14.5px}
+.li .s{font-size:12.5px;color:var(--mut);margin-top:1px}
+.li .amt{font-weight:700;font-size:14px;white-space:nowrap}
+.li .acts{display:flex;gap:5px}
+.mini{background:#f1f4ee;border:1px solid var(--line);border-radius:9px;width:32px;height:32px;font-size:15px;color:#465a4c;cursor:pointer}
+.mini.done{background:var(--soft);color:var(--brand);border-color:#c6e3d1}
+.empty{text-align:center;color:var(--mut);padding:34px 14px}
+.empty .big{font-size:46px;margin-bottom:6px}
+.btn{border:0;border-radius:12px;padding:12px 16px;font-size:15.5px;font-weight:700;font-family:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.btn-primary{background:var(--brand);color:#fff}
+.btn-primary:active{background:#095a31}
+.btn-ghost{background:#eef2ea;color:#2c4034;border:1px solid var(--line)}
+.btn-danger{background:#fdeaea;color:var(--bad);border:1px solid #f3c9c9}
+.btn-block{width:100%}
+.fab{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:30;
+  background:var(--brand);color:#fff;border:0;border-radius:30px;padding:14px 26px;font-size:16px;
+  font-weight:800;font-family:inherit;box-shadow:0 8px 22px rgba(11,107,58,.35);cursor:pointer}
+.fab:active{transform:translateX(-50%) scale(.98)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.sheet{position:fixed;inset:0;background:rgba(10,20,14,.45);z-index:60;display:flex;align-items:flex-end;justify-content:center}
+.sheet.hidden{display:none}
+.sheet-inner{background:#fff;width:100%;max-width:760px;border-radius:18px 18px 0 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom));max-height:92vh;overflow-y:auto;animation:up .18s ease-out}
+@keyframes up{from{transform:translateY(30px);opacity:.6}to{transform:none;opacity:1}}
+.sheet h2{margin:0 0 12px;font-size:17px}
+.field{margin-bottom:11px}
+.field label{display:block;font-size:13px;font-weight:600;color:#3d5145;margin-bottom:4px}
+.field input,.field select,.field textarea{width:100%;padding:11px 12px;border:1px solid #d5ded2;border-radius:11px;
+  font-size:16px;font-family:inherit;background:#fff;color:var(--ink)}
+.field input:focus,.field textarea:focus{outline:2px solid #b9dcc7;border-color:var(--brand2)}
+.field textarea{min-height:70px;resize:vertical}
+.hint{font-size:12px;color:var(--mut);margin-top:3px}
+.sheet-actions{display:flex;gap:9px;margin-top:14px}
+.sheet-actions .btn{flex:1}
+.toast{position:fixed;bottom:88px;left:50%;transform:translateX(-50%);background:#1d2a22;color:#fff;
+  padding:10px 16px;border-radius:20px;font-size:14px;z-index:80;max-width:90vw;text-align:center}
+.toast.hidden{display:none}
+.note{background:#f7faf5;border:1px dashed #cfe0d4;border-radius:11px;padding:9px 11px;font-size:13px;color:#42584a}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;-webkit-overflow-scrolling:touch}
+.tabs a{flex:0 0 auto;background:#eef2ea;border:1px solid var(--line);color:#3a4f42;text-decoration:none;
+  font-size:13px;font-weight:600;padding:7px 12px;border-radius:20px}
+#printArea{display:none}
+@media print{
+  body{background:#fff;padding:0}
+  .topbar,.fab,.sheet,.toast,main{display:none!important}
+  #printArea{display:block!important;padding:0 6px;color:#000}
+  #printArea h1{font-size:20px;margin:0 0 4px}
+  #printArea h2{font-size:15px;margin:14px 0 6px;border-bottom:1px solid #999;padding-bottom:3px}
+  #printArea table{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:8px}
+  #printArea th,#printArea td{border:1px solid #888;padding:4px 6px;text-align:right}
+  #printArea th{background:#eee}
+  #printArea .pr-sub{color:#444;font-size:12px;margin-bottom:10px}
+  #printArea .pr-k{display:flex;justify-content:space-between;border-bottom:1px dotted #bbb;padding:3px 0;font-size:12.5px}
+}
+</style>
+</head>
+<body>
+<header class="topbar" id="topbar"></header>
+<main id="app"></main>
+<div class="sheet hidden" id="sheet"><div class="sheet-inner" id="sheetInner"></div></div>
+<div class="toast hidden" id="toast"></div>
+<div id="printArea"></div>
+<script>
+'use strict';
+/* ===== دفتر دورات الفراخ — تطبيق صفحة واحدة ===== */
+var LS = 'dawrat_farakh_v1';
+var S = { v: 1, cycles: [], notified: {} };
+var view = { name: 'home', id: null };
+
+function uid() { return Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4); }
+function pad(n) { return (n < 10 ? '0' : '') + n; }
+function localISO(d) { d = d || new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+function nowHM() { var d = new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+function esc(s) {
+  return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+function n0(n) { n = Math.round((+n || 0) * 100) / 100; return n.toLocaleString('en-US'); }
+function money(n) { return n0(n) + ' ج'; }
+function pct(n) { return (Math.round((+n || 0) * 10) / 10) + '%'; }
+function daysBetween(a, b) {
+  if (!a || !b) return 0;
+  return Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 86400000);
+}
+function dayNum(c) { return daysBetween(c.startDate, localISO()) + 1; }
+
+function load() {
+  try {
+    var raw = localStorage.getItem(LS);
+    if (raw) {
+      var r = JSON.parse(raw);
+      if (r && r.cycles) { S = r; if (!S.notified) S.notified = {}; }
+    }
+  } catch (e) { }
+}
+function save() {
+  try { localStorage.setItem(LS, JSON.stringify(S)); }
+  catch (e) { toast('الجهاز مش قادر يحفظ البيانات — جرّب تفتح الصفحة من كروم'); }
+}
+
+var toastT;
+function toast(msg) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.remove('hidden');
+  clearTimeout(toastT);
+  toastT = setTimeout(function () { t.classList.add('hidden'); }, 2600);
+}
+
+/* ===== الحسابات ===== */
+function calc(c) {
+  var chicks = +c.chickCount || 0, i;
+  var mort = 0;
+  for (i = 0; i < c.mortality.length; i++) mort += +c.mortality[i].count || 0;
+  var sold = 0, revenue = 0, lastPrice = 0;
+  for (i = 0; i < c.stages.length; i++) {
+    var st = c.stages[i];
+    sold += +st.sold || 0;
+    revenue += (+st.sold || 0) * (+st.price || 0);
+    lastPrice = +st.price || 0;
+  }
+  var alive = Math.max(0, chicks - mort - sold);
+  var chickCost = chicks * (+c.chickPrice || 0);
+
+  var feedInKg = 0, feedInCost = 0, consumedKg = 0;
+  for (i = 0; i < c.feed.length; i++) {
+    var f = c.feed[i];
+    if (f.type === 'in') { feedInKg += +f.qty || 0; feedInCost += (+f.qty || 0) * (+f.price || 0); }
+    else consumedKg += +f.qty || 0;
+  }
+  var avgFeedPrice = feedInKg > 0 ? feedInCost / feedInKg : 0;
+  var consumedCost = consumedKg * avgFeedPrice;
+  var expectedLeft = feedInKg - consumedKg;
+  var actualLeft = c.feedCounted ? (+c.feedActual || 0) : null;
+  var feedDiff = actualLeft == null ? null : expectedLeft - actualLeft;
+  var shortage = feedDiff != null && feedDiff > 0 ? feedDiff : 0;
+  var shortageValue = shortage * avgFeedPrice;
+  var stockKg = actualLeft == null ? expectedLeft : actualLeft;
+  var stockValue = stockKg * avgFeedPrice;
+
+  var medsCost = 0;
+  for (i = 0; i < c.meds.length; i++) medsCost += +c.meds[i].cost || 0;
+  var otherCost = 0;
+  for (i = 0; i < c.expenses.length; i++) otherCost += +c.expenses[i].amount || 0;
+
+  var cashOut = chickCost + feedInCost + medsCost + otherCost;
+  var cashNet = revenue - cashOut;
+  var w = +c.avgWeight || 0;
+  var birdsInCycle = sold + alive;
+  var liveWeight = w > 0 ? birdsInCycle * w : 0;
+  var birdValue = alive * lastPrice;
+  var totalCost = chickCost + consumedCost + medsCost + otherCost + shortageValue;
+  var profit = revenue - totalCost;
+  var totalGain = profit + birdValue;
+
+  return {
+    chicks: chicks, mort: mort, sold: sold, alive: alive,
+    mortalityRate: chicks > 0 ? (mort / chicks) * 100 : 0,
+    chickCost: chickCost,
+    feedInKg: feedInKg, feedInCost: feedInCost, consumedKg: consumedKg,
+    avgFeedPrice: avgFeedPrice, consumedCost: consumedCost,
+    expectedLeft: expectedLeft, actualLeft: actualLeft, feedDiff: feedDiff,
+    shortage: shortage, shortageValue: shortageValue,
+    stockKg: stockKg, stockValue: stockValue,
+    medsCost: medsCost, otherCost: otherCost,
+    cashOut: cashOut, cashNet: cashNet, birdValue: birdValue,
+    totalCost: totalCost, profit: profit, totalGain: totalGain,
+    revenue: revenue, lastPrice: lastPrice,
+    avgPrice: sold > 0 ? revenue / sold : lastPrice,
+    pricePerKg: (w > 0 && sold > 0) ? (revenue / sold) / w : 0,
+    costPerBird: chicks > 0 ? totalCost / chicks : 0,
+    feedPerBird: birdsInCycle > 0 ? consumedKg / birdsInCycle : 0,
+    liveWeight: liveWeight, fcr: liveWeight > 0 ? consumedKg / liveWeight : 0,
+    remainingValue: birdValue, expected: totalGain,
+    day: dayNum(c)
+  };
+}
+
+/* ===== مواعيد الأدوية ===== */
+function medDates(m) {
+  var out = [];
+  if (!m.startDate) return out;
+  var days = +m.days || 1, every = Math.max(1, +m.every || 1), k = 0;
+  for (k = 0; k < 400; k++) {
+    var off = k * every;
+    if (off >= days) break;
+    var d = new Date(m.startDate + 'T00:00:00');
+    d.setDate(d.getDate() + off);
+    out.push(localISO(d));
+  }
+  return out;
+}
+function medDone(m, ds) { return (m.done || []).indexOf(ds) >= 0; }
+function dueToday(c) {
+  var t = localISO(), n = 0;
+  for (var i = 0; i < c.meds.length; i++) {
+    var m = c.meds[i];
+    if (medDates(m).indexOf(t) >= 0 && !medDone(m, t)) n++;
+  }
+  return n;
+}
+function medOverdue(c) {
+  var t = localISO(), n = 0;
+  for (var i = 0; i < c.meds.length; i++) {
+    var m = c.meds[i], ds = medDates(m);
+    for (var j = 0; j < ds.length; j++) {
+      if (ds[j] < t && !medDone(m, ds[j])) { n++; break; }
+    }
+  }
+  return n;
+}
+
+/* ===== نماذج الإدخال ===== */
+var FORMS = {
+  cycle: [
+    { k: 'name', l: 'اسم الدورة', t: 'text', ph: 'مثال: دورة ديسمبر' },
+    { k: 'startDate', l: 'تاريخ استلام الكتاكيت', t: 'date' },
+    { k: 'chickCount', l: 'عدد الكتاكيت', t: 'number' },
+    { k: 'chickPrice', l: 'سعر الكتكوت (جنيه)', t: 'number', step: '0.01' },
+    { k: 'avgWeight', l: 'متوسط وزن الفرخة عند البيع (كيلو) — اختياري', t: 'number', step: '0.01', hint: 'لو كتبته يحسب معدل التحويل الغذائي وسعر الكيلو' },
+    { k: 'notes', l: 'ملاحظات', t: 'textarea' }
+  ],
+  stage: [
+    { k: 'name', l: 'اسم المرحلة', t: 'text', ph: 'مثال: مرحلة التحصين' },
+    { k: 'startDate', l: 'تاريخ بداية المرحلة', t: 'date' },
+    { k: 'price', l: 'سعر بيع الفرخة في المرحلة (جنيه)', t: 'number', step: '0.01' },
+    { k: 'sold', l: 'عدد اللي اتباع في المرحلة', t: 'number' },
+    { k: 'note', l: 'ملاحظة', t: 'text' }
+  ],
+  feedIn: [
+    { k: 'date', l: 'تاريخ الاستلام', t: 'date' },
+    { k: 'qty', l: 'الكمية الواردة (كيلو)', t: 'number', step: '0.1' },
+    { k: 'price', l: 'سعر الكيلو اللي اشتريت بيه (جنيه)', t: 'number', step: '0.01' },
+    { k: 'note', l: 'نوع العلف / المورد', t: 'text', ph: 'مثال: بادي 23%' }
+  ],
+  feedOut: [
+    { k: 'date', l: 'التاريخ', t: 'date' },
+    { k: 'qty', l: 'الكمية المستهلكة (كيلو)', t: 'number', step: '0.1' },
+    { k: 'note', l: 'ملاحظة', t: 'text' }
+  ],
+  feedCount: [
+    { k: 'feedActual', l: 'الكمية الفعلية اللي عدّيتها في المخزن (كيلو)', t: 'number', step: '0.1', hint: 'التطبيق يقارنها بالمفروض ويوريك الفرق' }
+  ],
+  med: [
+    { k: 'name', l: 'اسم الدواء', t: 'text' },
+    { k: 'dose', l: 'الجرعة أو الطريقة', t: 'text', ph: 'مثال: 1 سم لكل لتر مياه' },
+    { k: 'startDate', l: 'تاريخ بداية العلاج', t: 'date' },
+    { k: 'days', l: 'مدة العلاج (أيام)', t: 'number' },
+    { k: 'every', l: 'كل كام يوم', t: 'number', hint: '1 = كل يوم · 2 = يوم بعد يوم' },
+    { k: 'time', l: 'وقت التذكير', t: 'time' },
+    { k: 'cost', l: 'تكلفة الدواء (جنيه)', t: 'number', step: '0.01' }
+  ],
+  mortality: [
+    { k: 'date', l: 'التاريخ', t: 'date' },
+    { k: 'count', l: 'عدد النافق', t: 'number' },
+    { k: 'note', l: 'ملاحظة (اختياري)', t: 'text' }
+  ],
+  expense: [
+    { k: 'date', l: 'التاريخ', t: 'date' },
+    { k: 'label', l: 'البيان', t: 'text', ph: 'مثال: كهرباء / عمالة / نشارة' },
+    { k: 'amount', l: 'المبلغ (جنيه)', t: 'number', step: '0.01' }
+  ]
+};
+
+function fieldHTML(f, v) {
+  var input;
+  v = (v == null ? '' : v);
+  if (f.t === 'textarea') input = '<textarea id="f_' + f.k + '">' + esc(v) + '</textarea>';
+  else input = '<input id="f_' + f.k + '" type="' + f.t + '" value="' + esc(v) + '"' +
+    (f.step ? ' step="' + f.step + '"' : '') + (f.ph ? ' placeholder="' + esc(f.ph) + '"' : '') + '>';
+  return '<div class="field"><label for="f_' + f.k + '">' + f.l + '</label>' + input +
+    (f.hint ? '<div class="hint">' + f.hint + '</div>' : '') + '</div>';
+}
+function readForm(fields) {
+  var o = {};
+  for (var i = 0; i < fields.length; i++) {
+    var f = fields[i], el = document.getElementById('f_' + f.k);
+    if (!el) continue;
+    var v = el.value.trim();
+    o[f.k] = (f.t === 'number') ? (v === '' ? 0 : parseFloat(v) || 0) : v;
+  }
+  return o;
+}
+function openSheet(title, fields, vals, onSave) {
+  var si = document.getElementById('sheetInner');
+  var html = '<h2>' + esc(title) + '</h2>';
+  for (var i = 0; i < fields.length; i++) html += fieldHTML(fields[i], vals ? vals[fields[i].k] : '');
+  html += '<div class="sheet-actions"><button class="btn btn-ghost" id="shCancel">إلغاء</button>' +
+    '<button class="btn btn-primary" id="shSave">حفظ</button></div>';
+  si.innerHTML = html;
+  document.getElementById('sheet').classList.remove('hidden');
+  document.getElementById('shCancel').onclick = closeSheet;
+  document.getElementById('shSave').onclick = function () {
+    var v2 = readForm(fields);
+    if (onSave(v2) === false) return;
+    closeSheet(); save(); render();
+  };
+}
+function closeSheet() {
+  document.getElementById('sheet').classList.add('hidden');
+  document.getElementById('sheetInner').innerHTML = '';
+}
+
+/* ===== أدوات عامة ===== */
+function findCycle(id) {
+  for (var i = 0; i < S.cycles.length; i++) if (S.cycles[i].id === id) return S.cycles[i];
+  return null;
+}
+function newCycle() {
+  return {
+    id: uid(), name: '', startDate: localISO(), chickCount: 0, chickPrice: 0,
+    avgWeight: 0, notes: '', stages: [], feed: [], meds: [], mortality: [], expenses: [],
+    feedActual: 0, feedCounted: false
+  };
+}
+function delItem(arr, id) {
+  for (var i = 0; i < arr.length; i++) if (arr[i].id === id) { arr.splice(i, 1); return; }
+}
+
+/* ===== العرض ===== */
+function render() {
+  if (view.name === 'cycle' && findCycle(view.id)) renderCycle(view.id);
+  else { view.name = 'home'; renderHome(); }
+}
+
+function renderHome() {
+  document.getElementById('topbar').innerHTML =
+    '<div class="tb-inner"><div class="tb-title">🐔 دورات الفراخ</div>' +
+    '<button class="icon-btn" data-act="restore" title="استرجاع نسخة">⤒</button>' +
+    '<button class="icon-btn" data-act="backup" title="نسخة احتياطية">⤓</button></div>';
+  var h = '';
+  if (!S.cycles.length) {
+    h = '<div class="empty"><div class="big">🐥</div>' +
+      '<p>لسه مفيش دورات.<br>اعمل دورة جديدة وسجّل الكتاكيت والأعلاف والأدوية،<br>وكل الأرقام بتتحسب لوحدها.</p></div>';
+  } else {
+    for (var i = 0; i < S.cycles.length; i++) {
+      var c = S.cycles[i], k = calc(c), due = dueToday(c), late = medOverdue(c);
+      h += '<div class="card cycle-card" data-act="open" data-id="' + c.id + '">' +
+        '<div class="cc-top"><div class="cc-name">' + esc(c.name || 'دورة بدون اسم') + '</div>' +
+        '<div class="cc-day">يوم ' + k.day + '</div></div>' +
+        '<div class="cc-sub">' + esc(c.startDate) + ' · ' + n0(k.chicks) + ' كتكوت · النافق ' + n0(k.mort) + '</div>' +
+        '<div class="cc-stats">' +
+        '<div><span>المتبقي</span><b>' + n0(k.alive) + '</b></div>' +
+        '<div><span>الكاش الصافي</span><b class="' + (k.cashNet >= 0 ? 'pos' : 'neg') + '">' + money(k.cashNet) + '</b></div>' +
+        '<div><span>ربح الدورة</span><b class="' + (k.profit >= 0 ? 'pos' : 'neg') + '">' + money(k.profit) + '</b></div>' +
+        '</div>' +
+        (k.feedDiff != null && k.feedDiff > 0.001 ? '<div class="due-badge">⚠️ العلف ناقص ' + n0(k.feedDiff) + ' كجم عن المفروض</div>' : '') +
+        (due ? '<div class="due-badge">💊 النهاردة ' + due + ' دواء مستني</div>' :
+          (late ? '<div class="due-badge">💊 فيه ' + late + ' دواء فات ميعاده</div>' : '')) +
+        '</div>';
+    }
+  }
+  document.getElementById('app').innerHTML = h + '<button class="fab" data-act="new-cycle">＋ دورة جديدة</button>';
+}
+
+function kpi(label, val, cls) {
+  return '<div class="k"><span>' + label + '</span><b class="' + (cls || '') + '">' + val + '</b></div>';
+}
+
+function renderCycle(id) {
+  var c = findCycle(id), k = calc(c);
+  document.getElementById('topbar').innerHTML =
+    '<div class="tb-inner"><button class="icon-btn" data-act="back">›</button>' +
+    '<div class="tb-title">' + esc(c.name || 'دورة بدون اسم') + '</div>' +
+    '<button class="icon-btn" data-act="edit-cycle" data-id="' + c.id + '">✎</button></div>';
+
+  var h = '';
+  /* 1) التسوية: كاش / علف / طيور */
+  h += '<div class="card"><h3>💰 التسوية — الكسب كاش ولا علف؟</h3><div class="kpi">' +
+    kpi('كاش صافي (البيع ناقص كل المدفوع)', money(k.cashNet), k.cashNet >= 0 ? 'pos' : 'neg') +
+    kpi('علف في المخزن (بسعر الشراء)', money(k.stockValue)) +
+    '<div class="k wide"><span>ربح الدورة = كاش + علف في المخزن</span><b class="' + (k.profit >= 0 ? 'pos' : 'neg') + '">' + money(k.profit) + '</b></div>' +
+    kpi('طيور متبقية (تقديري بسعر آخر مرحلة)', money(k.birdValue)) +
+    '<div class="k wide"><span>إجمالي المكسب لو بعت الباقي</span><b class="' + (k.totalGain >= 0 ? 'pos' : 'neg') + '">' + money(k.totalGain) + '</b></div>' +
+    '</div>' +
+    '<div class="note" style="margin-top:9px">المدفوع: كتاكيت ' + money(k.chickCost) + ' · علف ' + money(k.feedInCost) +
+    ' · أدوية ' + money(k.medsCost) + ' · مصاريف ' + money(k.otherCost) + ' = <b>' + money(k.cashOut) + '</b></div>' +
+    '</div>';
+
+  /* 2) الأرقام */
+  h += '<div class="card"><h3>📊 أرقام الدورة</h3><div class="kpi">' +
+    kpi('عمر الدورة', k.day + ' يوم') +
+    kpi('عدد الكتاكيت', n0(k.chicks)) +
+    kpi('النافق', n0(k.mort) + ' · ' + pct(k.mortalityRate)) +
+    kpi('المتبقي حالياً', n0(k.alive) + ' فرخة') +
+    kpi('إجمالي التكلفة (بعلف مستهلك)', money(k.totalCost)) +
+    kpi('إجمالي البيع', money(k.revenue)) +
+    kpi('متوسط سعر بيع الفرخة', k.avgPrice ? money(k.avgPrice) : '—') +
+    kpi('تكلفة الفرخة', money(k.costPerBird)) +
+    kpi('عدد اللي اتباع', n0(k.sold) + ' فرخة') +
+    kpi('الربح / الخسارة', money(k.profit), k.profit >= 0 ? 'pos' : 'neg') +
+    '</div></div>';
+
+  /* 3) الأداء */
+  h += '<div class="card"><h3>📈 الأداء</h3><div class="kpi">' +
+    kpi('العلف المستهلك', n0(k.consumedKg) + ' كجم') +
+    kpi('علف لكل فرخة', k.feedPerBird ? n0(k.feedPerBird) + ' كجم' : '—') +
+    kpi('معدل التحويل الغذائي', k.fcr ? n0(k.fcr) : '—') +
+    kpi('سعر الكيلو', k.pricePerKg ? money(k.pricePerKg) : '—') +
+    '</div>' +
+    (k.fcr ? '' : '<div class="note" style="margin-top:9px">معدل التحويل الغذائي وسعر الكيلو محتاجين «متوسط وزن الفرخة» — من زر ✎ فوق.</div>') +
+    '</div>';
+
+  /* 4) العلف والمخزون */
+  h += '<div class="card"><div class="sec-head"><h3>🌾 العلف والمخزون</h3>' +
+    '<span><button class="btn btn-ghost" data-act="add-feed-in" data-id="' + c.id + '">＋ وارد</button> ' +
+    '<button class="btn btn-ghost" data-act="add-feed-out" data-id="' + c.id + '">＋ استهلك</button></span></div>';
+  h += feedHTML(c);
+  h += '</div>';
+
+  /* 5) الأدوية */
+  h += '<div class="card"><div class="sec-head"><h3>💊 الأدوية والتذكير</h3>' +
+    '<button class="btn btn-ghost" data-act="add-med" data-id="' + c.id + '">＋ دواء</button></div>';
+  h += medsHTML(c);
+  h += '</div>';
+
+  /* 6) المراحل */
+  h += '<div class="card"><div class="sec-head"><h3>📈 المراحل وأسعار البيع</h3>' +
+    '<button class="btn btn-ghost" data-act="add-stage" data-id="' + c.id + '">＋ مرحلة</button></div>';
+  h += stagesHTML(c);
+  h += '</div>';
+
+  /* 7) النفوق */
+  h += '<div class="card"><div class="sec-head"><h3>⚠️ النفوق</h3>' +
+    '<button class="btn btn-ghost" data-act="add-mort" data-id="' + c.id + '">＋ نافق</button></div>';
+  h += mortHTML(c);
+  h += '</div>';
+
+  /* 8) مصاريف */
+  h += '<div class="card"><div class="sec-head"><h3>🧾 مصاريف أخرى</h3>' +
+    '<button class="btn btn-ghost" data-act="add-exp" data-id="' + c.id + '">＋ مصروف</button></div>';
+  h += expHTML(c);
+  h += '</div>';
+
+  /* 9) التصدير */
+  h += '<div class="card"><h3>📤 في آخر الدورة</h3>' +
+    '<div class="grid2"><button class="btn btn-primary" data-act="export" data-id="' + c.id + '">ملف إكسيل</button>' +
+    '<button class="btn btn-ghost" data-act="print" data-id="' + c.id + '">طباعة التقرير</button></div>' +
+    '<div class="grid2" style="margin-top:9px">' +
+    '<button class="btn btn-ghost" data-act="notify">تشغيل تذكير الأدوية</button>' +
+    '<button class="btn btn-danger" data-act="del-cycle" data-id="' + c.id + '">حذف الدورة</button></div>' +
+    (c.notes ? '<div class="note" style="margin-top:10px">' + esc(c.notes) + '</div>' : '') +
+    '</div>';
+
+  document.getElementById('app').innerHTML = h;
+}
+
+function feedHTML(c) {
+  var k = calc(c);
+  var h = '<div class="note">وارد ' + n0(k.feedInKg) + ' كجم بـ ' + money(k.feedInCost) +
+    ' · مستهلك ' + n0(k.consumedKg) + ' كجم · المفروض فاضل <b>' + n0(k.expectedLeft) + ' كجم</b>' +
+    (k.avgFeedPrice ? ' · متوسط سعر الكيلو ' + money(k.avgFeedPrice) : '') + '</div>';
+
+  h += '<div class="li" style="margin-top:9px"><div class="grow">' +
+    '<div class="t">الجرد الفعلي في المخزن</div>' +
+    '<div class="s">' + (k.actualLeft == null ? 'لسه متسجلش — اكتب اللي عدّيته' : 'عدّيت ' + n0(k.actualLeft) + ' كجم · بقيمة ' + money(k.stockValue)) + '</div></div>' +
+    '<div class="acts"><button class="mini" data-act="feed-count" data-id="' + c.id + '">✎</button></div></div>';
+
+  if (k.feedDiff != null) {
+    if (k.feedDiff > 0.001) {
+      h += '<div class="due-badge">⚠️ ناقص ' + n0(k.feedDiff) + ' كجم عن المفروض — بقيمة ' + money(k.shortageValue) + '</div>';
+    } else if (k.feedDiff < -0.001) {
+      h += '<div class="note" style="margin-top:9px">فيه زيادة ' + n0(-k.feedDiff) + ' كجم عن المفروض</div>';
+    } else {
+      h += '<div class="note" style="margin-top:9px">المخزون مطابق للمفروض ✓</div>';
+    }
+  }
+
+  if (!c.feed.length) return h + '<div class="empty" style="padding:14px">سجّل شحنات العلف الواردة واستهلاك الدورة</div>';
+  h += '<div class="list" style="margin-top:9px">';
+  for (var i = 0; i < c.feed.length; i++) {
+    var f = c.feed[i], isIn = f.type === 'in';
+    h += '<div class="li"><div class="grow">' +
+      '<div class="t">' + (isIn ? '⬇️ وارد ' : '⬆️ مستهلك ') + n0(f.qty) + ' كجم' + (f.note ? ' · ' + esc(f.note) : '') + '</div>' +
+      '<div class="s">' + esc(f.date) + (isIn ? ' · الكيلو ' + money(f.price) : '') + '</div></div>' +
+      '<div class="amt">' + (isIn ? money((+f.qty || 0) * (+f.price || 0)) : '') + '</div>' +
+      '<div class="acts"><button class="mini" data-act="edit-feed" data-id="' + c.id + '|' + f.id + '">✎</button>' +
+      '<button class="mini" data-act="del-feed" data-id="' + c.id + '|' + f.id + '">🗑</button></div></div>';
+  }
+  return h + '</div>';
+}
+
+function medsHTML(c) {
+  if (!c.meds.length) return '<div class="empty" style="padding:14px">مفيش أدوية مسجلة</div>';
+  var t = localISO(), out = '<div class="list">';
+  for (var i = 0; i < c.meds.length; i++) {
+    var m = c.meds[i], ds = medDates(m), done = medDone(m, t);
+    var isToday = ds.indexOf(t) >= 0, left = 0;
+    for (var j = 0; j < ds.length; j++) if (!medDone(m, ds[j])) left++;
+    out += '<div class="li"><div class="grow">' +
+      '<div class="t">' + esc(m.name || 'دواء') + '</div>' +
+      '<div class="s">' + (m.dose ? esc(m.dose) + ' · ' : '') +
+      'من ' + esc(m.startDate) + ' لمدة ' + n0(m.days) + ' يوم' +
+      (m.every > 1 ? ' (كل ' + n0(m.every) + ' يوم)' : '') +
+      (m.time ? ' · ' + esc(m.time) : '') + '</div>' +
+      '<div class="s">' + (left ? 'فاضل ' + left + ' جرعة' : 'خلص') +
+      (isToday ? (done ? ' · ✓ اتاخد النهاردة' : ' · <b style="color:#b45309">النهاردة</b>') : '') + '</div>' +
+      '</div><div class="amt">' + money(m.cost) + '</div>' +
+      '<div class="acts">' +
+      (isToday ? '<button class="mini' + (done ? ' done' : '') + '" data-act="take-med" data-id="' + c.id + '|' + m.id + '">✔</button>' : '') +
+      '<button class="mini" data-act="edit-med" data-id="' + c.id + '|' + m.id + '">✎</button>' +
+      '<button class="mini" data-act="del-med" data-id="' + c.id + '|' + m.id + '">🗑</button>' +
+      '</div></div>';
+  }
+  return out + '</div>';
+}
+
+function stagesHTML(c) {
+  if (!c.stages.length) return '<div class="empty" style="padding:14px">ضيف المراحل وأسعار البيع بتاعة كل مرحلة</div>';
+  var out = '<div class="list">';
+  for (var i = 0; i < c.stages.length; i++) {
+    var s = c.stages[i];
+    out += '<div class="li"><div class="grow">' +
+      '<div class="t">' + esc(s.name || 'مرحلة') + '</div>' +
+      '<div class="s">' + esc(s.startDate || '') + ' · سعر الفرخة ' + money(s.price) +
+      ' · اتباع ' + n0(s.sold) + ' فرخة</div></div>' +
+      '<div class="amt">' + money((+s.sold || 0) * (+s.price || 0)) + '</div>' +
+      '<div class="acts"><button class="mini" data-act="edit-stage" data-id="' + c.id + '|' + s.id + '">✎</button>' +
+      '<button class="mini" data-act="del-stage" data-id="' + c.id + '|' + s.id + '">🗑</button></div></div>';
+  }
+  return out + '</div>';
+}
+
+function mortHTML(c) {
+  if (!c.mortality.length) return '<div class="empty" style="padding:14px">مفيش نافق مسجل</div>';
+  var out = '<div class="list">';
+  for (var i = 0; i < c.mortality.length; i++) {
+    var m = c.mortality[i];
+    out += '<div class="li"><div class="grow"><div class="t">' + n0(m.count) + ' فرخة' + (m.note ? ' · ' + esc(m.note) : '') + '</div>' +
+      '<div class="s">' + esc(m.date) + '</div></div>' +
+      '<div class="acts"><button class="mini" data-act="edit-mort" data-id="' + c.id + '|' + m.id + '">✎</button>' +
+      '<button class="mini" data-act="del-mort" data-id="' + c.id + '|' + m.id + '">🗑</button></div></div>';
+  }
+  return out + '</div>';
+}
+
+function expHTML(c) {
+  if (!c.expenses.length) return '<div class="empty" style="padding:14px">كهرباء، عمالة، نشارة، أي مصروف بره العلف والدوا</div>';
+  var out = '<div class="list">';
+  for (var i = 0; i < c.expenses.length; i++) {
+    var x = c.expenses[i];
+    out += '<div class="li"><div class="grow"><div class="t">' + esc(x.label || 'مصروف') + '</div>' +
+      '<div class="s">' + esc(x.date) + '</div></div>' +
+      '<div class="amt">' + money(x.amount) + '</div>' +
+      '<div class="acts"><button class="mini" data-act="edit-exp" data-id="' + c.id + '|' + x.id + '">✎</button>' +
+      '<button class="mini" data-act="del-exp" data-id="' + c.id + '|' + x.id + '">🗑</button></div></div>';
+  }
+  return out + '</div>';
+}
+
+/* ===== الأزرار ===== */
+function findIn(arr, id) { for (var i = 0; i < arr.length; i++) if (arr[i].id === id) return arr[i]; return null; }
+function sortStages(c) { c.stages.sort(function (a, b) { return String(a.startDate) < String(b.startDate) ? -1 : 1; }); }
+
+function handleAct(act, id) {
+  var parts = id ? String(id).split('|') : [];
+  var c = parts[0] ? findCycle(parts[0]) : null;
+  var item = c && parts[1] ? findIn(c.stages.concat(c.feed, c.meds, c.mortality, c.expenses), parts[1]) : null;
+
+  switch (act) {
+    case 'back': view = { name: 'home', id: null }; render(); return;
+    case 'open': view = { name: 'cycle', id: id }; render(); return;
+    case 'new-cycle':
+      openSheet('دورة جديدة', FORMS.cycle, { startDate: localISO() }, function (v) {
+        var nc = newCycle();
+        for (var k in v) nc[k] = v[k];
+        S.cycles.unshift(nc);
+        view = { name: 'cycle', id: nc.id };
+      });
+      return;
+    case 'edit-cycle':
+      openSheet('تعديل بيانات الدورة', FORMS.cycle, c, function (v) { for (var k in v) c[k] = v[k]; });
+      return;
+    case 'add-stage':
+      openSheet('مرحلة جديدة', FORMS.stage, { startDate: localISO() }, function (v) {
+        v.id = uid(); c.stages.push(v); sortStages(c);
+      });
+      return;
+    case 'edit-stage':
+      openSheet('تعديل المرحلة', FORMS.stage, item, function (v) { for (var k in v) item[k] = v[k]; sortStages(c); });
+      return;
+    case 'del-stage':
+      if (confirm('تحذف المرحلة؟')) { delItem(c.stages, parts[1]); save(); render(); }
+      return;
+    case 'add-feed-in':
+      openSheet('شحنة علف واردة', FORMS.feedIn, { date: localISO() }, function (v) {
+        v.id = uid(); v.type = 'in'; c.feed.push(v);
+      });
+      return;
+    case 'add-feed-out':
+      openSheet('علف مستهلك', FORMS.feedOut, { date: localISO() }, function (v) {
+        v.id = uid(); v.type = 'out'; v.price = 0; c.feed.push(v);
+      });
+      return;
+    case 'edit-feed':
+      openSheet(item && item.type === 'in' ? 'تعديل شحنة واردة' : 'تعديل علف مستهلك',
+        item && item.type === 'in' ? FORMS.feedIn : FORMS.feedOut, item,
+        function (v) { for (var k in v) item[k] = v[k]; });
+      return;
+    case 'del-feed':
+      if (confirm('تحذف السطر؟')) { delItem(c.feed, parts[1]); save(); render(); }
+      return;
+    case 'feed-count':
+      openSheet('جرد العلف الفعلي', FORMS.feedCount, { feedActual: c.feedCounted ? c.feedActual : '' }, function (v) {
+        c.feedActual = v.feedActual; c.feedCounted = true;
+      });
+      return;
+    case 'add-med':
+      openSheet('دواء جديد', FORMS.med, { startDate: localISO(), days: 3, every: 1, time: '08:00' }, function (v) {
+        v.id = uid(); v.done = []; c.meds.push(v);
+      });
+      return;
+    case 'edit-med':
+      openSheet('تعديل الدواء', FORMS.med, item, function (v) { for (var k in v) item[k] = v[k]; });
+      return;
+    case 'del-med':
+      if (confirm('تحذف الدواء؟')) { delItem(c.meds, parts[1]); save(); render(); }
+      return;
+    case 'take-med':
+      var m = findIn(c.meds, parts[1]); if (!m) return;
+      m.done = m.done || [];
+      var t = localISO(), ix = m.done.indexOf(t);
+      if (ix >= 0) m.done.splice(ix, 1); else m.done.push(t);
+      save(); render(); return;
+    case 'add-mort':
+      openSheet('تسجيل نافق', FORMS.mortality, { date: localISO() }, function (v) { v.id = uid(); c.mortality.push(v); });
+      return;
+    case 'edit-mort':
+      openSheet('تعديل النافق', FORMS.mortality, item, function (v) { for (var k in v) item[k] = v[k]; });
+      return;
+    case 'del-mort':
+      if (confirm('تحذف السجل؟')) { delItem(c.mortality, parts[1]); save(); render(); }
+      return;
+    case 'add-exp':
+      openSheet('مصروف جديد', FORMS.expense, { date: localISO() }, function (v) { v.id = uid(); c.expenses.push(v); });
+      return;
+    case 'edit-exp':
+      openSheet('تعديل المصروف', FORMS.expense, item, function (v) { for (var k in v) item[k] = v[k]; });
+      return;
+    case 'del-exp':
+      if (confirm('تحذف المصروف؟')) { delItem(c.expenses, parts[1]); save(); render(); }
+      return;
+    case 'del-cycle':
+      if (confirm('تحذف الدورة بكل بياناتها؟')) {
+        for (var i = 0; i < S.cycles.length; i++) if (S.cycles[i].id === c.id) { S.cycles.splice(i, 1); break; }
+        view = { name: 'home', id: null }; save(); render();
+      }
+      return;
+    case 'export': exportExcel(c); return;
+    case 'print': printReport(c); return;
+    case 'backup': backupJSON(); return;
+    case 'restore': restoreJSON(); return;
+    case 'notify': askNotify(); return;
+  }
+}
+
+/* ===== التحميل ===== */
+function download(name, content, mime) {
+  try {
+    var blob = new Blob([content], { type: mime + ';charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 2000);
+    return true;
+  } catch (e) { toast('التحميل مش شغال — جرّب من كروم'); return false; }
+}
+function xmlEsc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function sheetXML(name, rows) {
+  var body = '';
+  for (var i = 0; i < rows.length; i++) {
+    body += '<Row>';
+    for (var j = 0; j < rows[i].length; j++) {
+      var cell = rows[i][j];
+      var isNum = (typeof cell === 'number' && isFinite(cell));
+      body += '<Cell><Data ss:Type="' + (isNum ? 'Number' : 'String') + '">' + xmlEsc(cell) + '</Data></Cell>';
+    }
+    body += '</Row>';
+  }
+  return '<Worksheet ss:Name="' + xmlEsc(String(name).slice(0, 31)) + '"><Table>' + body + '</Table></Worksheet>';
+}
+
+function exportExcel(c) {
+  var k = calc(c), i;
+  var sum = [
+    ['دفتر دورات الفراخ', ''], ['اسم الدورة', c.name || 'دورة'],
+    ['تاريخ استلام الكتاكيت', c.startDate], ['عمر الدورة (يوم)', k.day],
+    ['', ''],
+    ['التسوية', ''],
+    ['كاش صافي (البيع ناقص كل المدفوع)', Math.round(k.cashNet * 100) / 100],
+    ['قيمة العلف في المخزن', Math.round(k.stockValue * 100) / 100],
+    ['ربح الدورة (كاش + علف)', Math.round(k.profit * 100) / 100],
+    ['قيمة الطيور المتبقية (تقديري)', Math.round(k.birdValue * 100) / 100],
+    ['إجمالي المكسب لو بعت الباقي', Math.round(k.totalGain * 100) / 100],
+    ['', ''],
+    ['أرقام الدورة', ''],
+    ['عدد الكتاكيت', k.chicks], ['سعر الكتكوت (جنيه)', +c.chickPrice || 0],
+    ['إجمالي النافق', k.mort], ['نسبة النافق %', Math.round(k.mortalityRate * 10) / 10],
+    ['عدد اللي اتباع', k.sold], ['المتبقي حالياً', k.alive],
+    ['تكلفة الكتاكيت (جنيه)', Math.round(k.chickCost * 100) / 100],
+    ['إجمالي المدفوع (كاش خارج)', Math.round(k.cashOut * 100) / 100],
+    ['تكلفة العلف المستهلك (جنيه)', Math.round(k.consumedCost * 100) / 100],
+    ['تكلفة الأدوية (جنيه)', Math.round(k.medsCost * 100) / 100],
+    ['مصاريف أخرى (جنيه)', Math.round(k.otherCost * 100) / 100],
+    ['إجمالي التكلفة (جنيه)', Math.round(k.totalCost * 100) / 100],
+    ['إجمالي البيع (جنيه)', Math.round(k.revenue * 100) / 100],
+    ['متوسط سعر بيع الفرخة (جنيه)', Math.round(k.avgPrice * 100) / 100],
+    ['تكلفة الفرخة (جنيه)', Math.round(k.costPerBird * 100) / 100],
+    ['الربح / الخسارة (جنيه)', Math.round(k.profit * 100) / 100],
+    ['', ''],
+    ['العلف والمخزون', ''],
+    ['العلف الوارد (كجم)', Math.round(k.feedInKg * 100) / 100],
+    ['قيمة العلف الوارد (جنيه)', Math.round(k.feedInCost * 100) / 100],
+    ['متوسط سعر كيلو العلف', Math.round(k.avgFeedPrice * 100) / 100],
+    ['العلف المستهلك (كجم)', Math.round(k.consumedKg * 100) / 100],
+    ['المفروض فاضل (كجم)', Math.round(k.expectedLeft * 100) / 100],
+    ['الجرد الفعلي (كجم)', k.actualLeft == null ? 'لسه متسجلش' : Math.round(k.actualLeft * 100) / 100],
+    ['الفرق (كجم) - موجب يعني ناقص', k.feedDiff == null ? '' : Math.round(k.feedDiff * 100) / 100],
+    ['قيمة النقص (جنيه)', Math.round(k.shortageValue * 100) / 100],
+    ['', ''],
+    ['الأداء', ''],
+    ['علف لكل فرخة (كجم)', Math.round(k.feedPerBird * 1000) / 1000],
+    ['معدل التحويل الغذائي', k.fcr ? Math.round(k.fcr * 1000) / 1000 : 'محتاج متوسط وزن الفرخة'],
+    ['ملاحظات', c.notes || '']
+  ];
+  var st = [['المرحلة', 'تاريخ البداية', 'سعر الفرخة', 'عدد اللي اتباع', 'إجمالي البيع']];
+  for (i = 0; i < c.stages.length; i++) {
+    var s = c.stages[i];
+    st.push([s.name || '', s.startDate || '', +s.price || 0, +s.sold || 0, Math.round(((+s.sold || 0) * (+s.price || 0)) * 100) / 100]);
+  }
+  var fd = [['النوع', 'التاريخ', 'الكمية (كجم)', 'سعر الكيلو', 'الإجمالي', 'ملاحظة']];
+  for (i = 0; i < c.feed.length; i++) {
+    var f = c.feed[i], isIn = f.type === 'in';
+    fd.push([isIn ? 'وارد' : 'مستهلك', f.date || '', +f.qty || 0, isIn ? (+f.price || 0) : '',
+      isIn ? Math.round(((+f.qty || 0) * (+f.price || 0)) * 100) / 100 : '', f.note || '']);
+  }
+  var md = [['الدواء', 'الجرعة', 'من تاريخ', 'مدة (أيام)', 'كل كام يوم', 'وقت التذكير', 'التكلفة', 'جرعات اتاخدت']];
+  for (i = 0; i < c.meds.length; i++) {
+    var m = c.meds[i];
+    md.push([m.name || '', m.dose || '', m.startDate || '', +m.days || 0, +m.every || 1, m.time || '', +m.cost || 0, (m.done || []).length]);
+  }
+  var mo = [['التاريخ', 'عدد النافق', 'ملاحظة']];
+  for (i = 0; i < c.mortality.length; i++) mo.push([c.mortality[i].date || '', +c.mortality[i].count || 0, c.mortality[i].note || '']);
+  var ex = [['التاريخ', 'البيان', 'المبلغ']];
+  for (i = 0; i < c.expenses.length; i++) ex.push([c.expenses[i].date || '', c.expenses[i].label || '', +c.expenses[i].amount || 0]);
+
+  var xml = '<?xml version="1.0" encoding="UTF-8"?>\n<?mso-application progid="Excel.Sheet"?>\n' +
+    '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">' +
+    '<Styles><Style ss:ID="Default" ss:Name="Normal"><Alignment ss:ReadingOrder="RightToLeft" ss:Vertical="Center"/>' +
+    '<Font ss:FontName="Arial" ss:Size="11"/></Style></Styles>' +
+    sheetXML('ملخص', sum) + sheetXML('المراحل', st) + sheetXML('العلف', fd) +
+    sheetXML('الأدوية', md) + sheetXML('النفوق', mo) + sheetXML('المصاريف', ex) + '</Workbook>';
+  var fname = 'dawra-' + (c.name ? c.name.replace(/[\\/:*?"<>|]/g, ' ').trim().replace(/\s+/g, '-') : 'cycle') + '-' + localISO() + '.xls';
+  if (download(fname, xml, 'application/vnd.ms-excel')) toast('الملف اتحمّل — افتحه من التنزيلات');
+}
+
+function printReport(c) {
+  var k = calc(c), h = '', i;
+  h += '<h1>تقرير ' + esc(c.name || 'دورة') + '</h1>';
+  h += '<div class="pr-sub">تاريخ استلام الكتاكيت: ' + esc(c.startDate) + ' · عمر الدورة: ' + k.day +
+    ' يوم · طُبع في ' + esc(localISO()) + '</div>';
+
+  h += '<h2>التسوية: الكسب كاش ولا علف</h2>';
+  var s1 = [
+    ['كاش صافي (البيع ناقص كل المدفوع)', money(k.cashNet)],
+    ['قيمة العلف في المخزن', money(k.stockValue) + ' (' + n0(k.stockKg) + ' كجم)'],
+    ['ربح الدورة = كاش + علف', money(k.profit)],
+    ['قيمة الطيور المتبقية (تقديري)', money(k.birdValue)],
+    ['إجمالي المكسب لو بعت الباقي', money(k.totalGain)]
+  ];
+  for (i = 0; i < s1.length; i++) h += '<div class="pr-k"><span>' + s1[i][0] + '</span><b>' + s1[i][1] + '</b></div>';
+
+  h += '<h2>الأرقام الأساسية</h2>';
+  var rows = [
+    ['عدد الكتاكيت', n0(k.chicks)], ['إجمالي النافق', n0(k.mort) + ' (' + pct(k.mortalityRate) + ')'],
+    ['عدد اللي اتباع', n0(k.sold)], ['المتبقي حالياً', n0(k.alive)],
+    ['تكلفة الكتاكيت', money(k.chickCost)], ['إجمالي المدفوع كاش', money(k.cashOut)],
+    ['تكلفة العلف المستهلك', money(k.consumedCost)], ['تكلفة الأدوية', money(k.medsCost)],
+    ['مصاريف أخرى', money(k.otherCost)], ['إجمالي التكلفة', money(k.totalCost)],
+    ['إجمالي البيع', money(k.revenue)], ['متوسط سعر بيع الفرخة', k.avgPrice ? money(k.avgPrice) : '—'],
+    ['تكلفة الفرخة', money(k.costPerBird)], ['الربح / الخسارة', money(k.profit)]
+  ];
+  for (i = 0; i < rows.length; i++) h += '<div class="pr-k"><span>' + rows[i][0] + '</span><b>' + rows[i][1] + '</b></div>';
+
+  h += '<h2>العلف والمخزون</h2><table><tr><th>البيان</th><th>كجم</th><th>جنيه</th></tr>' +
+    '<tr><td>وارد</td><td>' + n0(k.feedInKg) + '</td><td>' + money(k.feedInCost) + '</td></tr>' +
+    '<tr><td>مستهلك</td><td>' + n0(k.consumedKg) + '</td><td>' + money(k.consumedCost) + '</td></tr>' +
+    '<tr><td>المفروض فاضل</td><td>' + n0(k.expectedLeft) + '</td><td></td></tr>' +
+    '<tr><td>الجرد الفعلي</td><td>' + (k.actualLeft == null ? '—' : n0(k.actualLeft)) + '</td><td>' + money(k.stockValue) + '</td></tr>' +
+    '<tr><td>الفرق (موجب = ناقص)</td><td>' + (k.feedDiff == null ? '—' : n0(k.feedDiff)) + '</td><td>' + money(k.shortageValue) + '</td></tr>' +
+    '</table>';
+  h += '<div class="pr-k"><span>علف لكل فرخة</span><b>' + n0(k.feedPerBird) + ' كجم</b></div>' +
+    '<div class="pr-k"><span>معدل التحويل الغذائي</span><b>' + (k.fcr ? n0(k.fcr) : 'محتاج متوسط الوزن') + '</b></div>';
+
+  if (c.stages.length) {
+    h += '<h2>المراحل وأسعار البيع</h2><table><tr><th>المرحلة</th><th>البداية</th><th>سعر الفرخة</th><th>اتباع</th><th>الإجمالي</th></tr>';
+    for (i = 0; i < c.stages.length; i++) {
+      var st2 = c.stages[i];
+      h += '<tr><td>' + esc(st2.name || '') + '</td><td>' + esc(st2.startDate || '') + '</td><td>' + money(st2.price) +
+        '</td><td>' + n0(st2.sold) + '</td><td>' + money((+st2.sold || 0) * (+st2.price || 0)) + '</td></tr>';
+    }
+    h += '</table>';
+  }
+  if (c.feed.length) {
+    h += '<h2>حركة العلف</h2><table><tr><th>النوع</th><th>التاريخ</th><th>كجم</th><th>سعر الكيلو</th><th>الإجمالي</th></tr>';
+    for (i = 0; i < c.feed.length; i++) {
+      var f = c.feed[i], isIn = f.type === 'in';
+      h += '<tr><td>' + (isIn ? 'وارد' : 'مستهلك') + '</td><td>' + esc(f.date || '') + '</td><td>' + n0(f.qty) + '</td><td>' +
+        (isIn ? money(f.price) : '') + '</td><td>' + (isIn ? money((+f.qty || 0) * (+f.price || 0)) : '') + '</td></tr>';
+    }
+    h += '</table>';
+  }
+  if (c.meds.length) {
+    h += '<h2>الأدوية</h2><table><tr><th>الدواء</th><th>الجرعة</th><th>من</th><th>مدة</th><th>التكلفة</th></tr>';
+    for (i = 0; i < c.meds.length; i++) {
+      var m = c.meds[i];
+      h += '<tr><td>' + esc(m.name || '') + '</td><td>' + esc(m.dose || '') + '</td><td>' + esc(m.startDate || '') +
+        '</td><td>' + n0(m.days) + ' يوم</td><td>' + money(m.cost) + '</td></tr>';
+    }
+    h += '</table>';
+  }
+  if (c.mortality.length) {
+    h += '<h2>النفوق</h2><table><tr><th>التاريخ</th><th>العدد</th><th>ملاحظة</th></tr>';
+    for (i = 0; i < c.mortality.length; i++) {
+      h += '<tr><td>' + esc(c.mortality[i].date || '') + '</td><td>' + n0(c.mortality[i].count) + '</td><td>' +
+        esc(c.mortality[i].note || '') + '</td></tr>';
+    }
+    h += '</table>';
+  }
+  if (c.expenses.length) {
+    h += '<h2>مصاريف أخرى</h2><table><tr><th>التاريخ</th><th>البيان</th><th>المبلغ</th></tr>';
+    for (i = 0; i < c.expenses.length; i++) {
+      h += '<tr><td>' + esc(c.expenses[i].date || '') + '</td><td>' + esc(c.expenses[i].label || '') + '</td><td>' +
+        money(c.expenses[i].amount) + '</td></tr>';
+    }
+    h += '</table>';
+  }
+  if (c.notes) h += '<h2>ملاحظات</h2><div>' + esc(c.notes) + '</div>';
+  document.getElementById('printArea').innerHTML = h;
+  setTimeout(function () { window.print(); }, 200);
+}
+
+function backupJSON() {
+  if (download('dawrat-backup-' + localISO() + '.json', JSON.stringify(S), 'application/json')) toast('النسخة الاحتياطية اتحمّلت');
+}
+function restoreJSON() {
+  var inp = document.createElement('input');
+  inp.type = 'file'; inp.accept = '.json,application/json';
+  inp.onchange = function () {
+    var f = inp.files[0]; if (!f) return;
+    var r = new FileReader();
+    r.onload = function () {
+      try {
+        var d = JSON.parse(r.result);
+        if (!d || !d.cycles) throw new Error('bad');
+        S = d; if (!S.notified) S.notified = {};
+        save(); view = { name: 'home', id: null }; render();
+        toast('تم استرجاع البيانات');
+      } catch (e) { toast('الملف مش نسخة صالحة'); }
+    };
+    r.readAsText(f);
+  };
+  inp.click();
+}
+
+/* ===== التذكير ===== */
+function askNotify() {
+  try {
+    if (!('Notification' in window)) { toast('المتصفح ده مش بيدعم الإشعارات — التذكير هيفضل جوه الصفحة'); return; }
+    Notification.requestPermission().then(function (p) {
+      if (p === 'granted') toast('تم — هينبهك وقت الدواء');
+      else toast('الإشعارات مقفولة — افتحها من إعدادات كروم للصفحة');
+    }).catch(function () { toast('مش قادر أشغّل الإشعارات'); });
+  } catch (e) { toast('مش قادر أشغّل الإشعارات'); }
+}
+function showNotif(title, body) {
+  var fallback = function () { toast(title + ' — ' + body); };
+  try {
+    if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) {
+      navigator.serviceWorker.getRegistration().then(function (reg) {
+        if (reg && reg.showNotification) reg.showNotification(title, { body: body, tag: 'med', dir: 'rtl', lang: 'ar' });
+        else { try { new Notification(title, { body: body }); } catch (e) { fallback(); } }
+      }).catch(function () { try { new Notification(title, { body: body }); } catch (e) { fallback(); } });
+      return;
+    }
+  } catch (e) { }
+  try { new Notification(title, { body: body }); } catch (e) { fallback(); }
+}
+function checkReminders() {
+  var t = localISO(), hm = nowHM(), changed = false;
+  for (var i = 0; i < S.cycles.length; i++) {
+    var c = S.cycles[i];
+    for (var j = 0; j < c.meds.length; j++) {
+      var m = c.meds[j], ds = medDates(m);
+      if (ds.indexOf(t) < 0) continue;
+      if (medDone(m, t)) continue;
+      if (hm < (m.time || '08:00')) continue;
+      var key = c.id + '|' + m.id + '|' + t;
+      if (S.notified[key]) continue;
+      S.notified[key] = 1; changed = true;
+      showNotif('وقت الدواء: ' + (m.name || ''), (c.name || 'دورة') + ' — ' + (m.dose || 'الجرعة النهاردة'));
+    }
+  }
+  if (changed) {
+    for (var k in S.notified) { if (k.slice(-10) < localISO()) delete S.notified[k]; }
+    save();
+  }
+}
+
+/* ===== التشغيل ===== */
+load();
+document.addEventListener('click', function (e) {
+  var el = e.target.closest ? e.target.closest('[data-act]') : null;
+  if (!el) return;
+  e.preventDefault();
+  handleAct(el.getAttribute('data-act'), el.getAttribute('data-id'));
+});
+document.addEventListener('visibilitychange', function () {
+  if (document.visibilityState === 'visible' && document.getElementById('sheet').classList.contains('hidden')) {
+    load(); render(); checkReminders();
+  }
+});
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('sw.js').catch(function () { });
+}
+render();
+checkReminders();
+setInterval(checkReminders, 30000);
+
+</script>
+</body>
+</html>
