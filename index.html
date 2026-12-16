@@ -408,8 +408,10 @@ function renderReport(id) {
 function renderHome() {
   document.getElementById('topbar').innerHTML =
     '<div class="tb-inner"><div class="tb-title">🐔 دورات الفراخ</div>' +
-    '<button class="icon-btn" data-act="restore" title="استرجاع نسخة">⤒</button>' +
-    '<button class="icon-btn" data-act="backup" title="نسخة احتياطية">⤓</button></div>';
+    '<button class="icon-btn" data-act="lock" title="اقفل البرنامج">🔒</button>' +
+    '<button class="icon-btn" data-act="lockchg" title="غيّر رمز القفل">🔑</button>' +
+    '<button class="icon-btn" data-act="restore" title="استرجاع نسخة مشفّرة">⤒</button>' +
+    '<button class="icon-btn" data-act="backup" title="نسخة احتياطية مشفّرة">⤓</button></div>';
   var h = '';
   if (!S.cycles.length) {
     h = '<div class="empty"><div class="big">🐥</div>' +
@@ -841,6 +843,8 @@ function handleAct(act, id) {
     case 'print': printReport(c); return;
     case 'backup': backupJSON(); return;
     case 'restore': restoreJSON(); return;
+    case 'lock': AESec.lockNow(); return;
+    case 'lockchg': AESec.changeCode(); return;
     case 'notify': askNotify(); return;
   }
 }
@@ -1082,26 +1086,10 @@ function printReport(c) {
 }
 
 function backupJSON() {
-  if (download('dawrat-backup-' + localISO() + '.json', JSON.stringify(S), 'application/json')) toast('النسخة الاحتياطية اتحمّلت');
+  AESec.exportEncrypted();
 }
 function restoreJSON() {
-  var inp = document.createElement('input');
-  inp.type = 'file'; inp.accept = '.json,application/json';
-  inp.onchange = function () {
-    var f = inp.files[0]; if (!f) return;
-    var r = new FileReader();
-    r.onload = function () {
-      try {
-        var d = JSON.parse(r.result);
-        if (!d || !d.cycles) throw new Error('bad');
-        S = d; if (!S.notified) S.notified = {};
-        save(); view = { name: 'home', id: null }; render();
-        toast('تم استرجاع البيانات');
-      } catch (e) { toast('الملف مش نسخة صالحة'); }
-    };
-    r.readAsText(f);
-  };
-  inp.click();
+  AESec.pickAndImport();
 }
 
 /* ===== التذكير ===== */
@@ -1149,8 +1137,251 @@ function checkReminders() {
   }
 }
 
+/* ===== AE Security: قفل بكود + نسخة احتياطية مشفّرة (طبقة مشتركة) ===== */
+window.AESec = (function () {
+  var LOCK_KEY = 'ae_lock_v1';
+  var LOCK_ITER = 200000, ENC_ITER = 250000, IDLE_MS = 5 * 60 * 1000;
+  var unlocked = false, hiddenAt = 0;
+  var cfg = { app: 'app', filePrefix: 'backup', getData: function () { return {}; }, applyData: function () { }, onReady: function () { }, validate: function () { return true; }, toast: function () { } };
+
+  function css() {
+    if (document.getElementById('aesec-css')) return;
+    var s = document.createElement('style');
+    s.id = 'aesec-css';
+    s.textContent = '.aesec-wrap{position:fixed;inset:0;z-index:9999;background:rgba(20,20,22,.55);display:flex;align-items:center;justify-content:center;padding:16px;font:16px/1.5 system-ui,"Segoe UI",Tahoma,Arial;direction:rtl}' +
+      '.aesec-card{background:#fff;color:#251f21;border-radius:20px;padding:18px;width:100%;max-width:420px;box-shadow:0 20px 60px rgba(0,0,0,.3);max-height:92vh;overflow:auto}' +
+      '.aesec-card h2{font-size:19px;margin:0 0 6px;font-weight:800}' +
+      '.aesec-card p{font-size:13.5px;color:#585254;margin:0 0 12px;line-height:1.6}' +
+      '.aesec-lbl{display:block;font-size:13px;font-weight:700;color:#585254;margin:0 2px 6px}' +
+      '.aesec-in{width:100%;min-height:50px;border:1px solid #e5e4e6;border-radius:12px;padding:0 14px;font-size:16px;margin-bottom:12px;box-sizing:border-box}' +
+      '.aesec-note{background:#fdf0f1;border:1px solid #f4d6d9;color:#8f2b34;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.6;margin-bottom:12px}' +
+      '.aesec-err{color:#c62f3a;font-size:13px;margin:0 2px 10px;display:none}' +
+      '.aesec-btn{width:100%;min-height:50px;border:0;border-radius:12px;background:#1f6f62;color:#fff;font-size:16px;font-weight:800}' +
+      '.aesec-btn.alt{background:#fff;color:#251f21;border:1px solid #e5e4e6;margin-top:10px}';
+    document.head.appendChild(s);
+  }
+  function card(html) {
+    css();
+    var el = document.createElement('div');
+    el.className = 'aesec-wrap';
+    el.id = 'aesec-wrap';
+    el.innerHTML = '<div class="aesec-card">' + html + '</div>';
+    document.body.appendChild(el);
+    return el;
+  }
+  function close() { var el = document.getElementById('aesec-wrap'); if (el && el.parentNode) el.parentNode.removeChild(el); }
+  function hasCrypto() { try { return !!(window.crypto && crypto.subtle && crypto.subtle.importKey && window.TextEncoder && window.TextDecoder); } catch (e) { return false; } }
+  function b64(buf) { var a = new Uint8Array(buf), s = ''; for (var i = 0; i < a.length; i++) s += String.fromCharCode(a[i]); return btoa(s); }
+  function unb64(s) { var bin = atob(s), a = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a; }
+  function rnd(n) { var a = new Uint8Array(n); crypto.getRandomValues(a); return a; }
+  function pbkdf2(pass, salt, iter) {
+    return crypto.subtle.importKey('raw', new TextEncoder().encode(pass), { name: 'PBKDF2' }, false, ['deriveBits'])
+      .then(function (k) { return crypto.subtle.deriveBits({ name: 'PBKDF2', salt: salt, iterations: iter, hash: 'SHA-256' }, k, 256); });
+  }
+  function rec() { try { var raw = localStorage.getItem(LOCK_KEY); return raw ? JSON.parse(raw) : null; } catch (e) { return null; } }
+  function setRec(r) { try { localStorage.setItem(LOCK_KEY, JSON.stringify(r)); } catch (e) { } }
+  function tries() { try { var raw = localStorage.getItem(LOCK_KEY + '_t'); return raw ? JSON.parse(raw) : { n: 0, at: 0 }; } catch (e) { return { n: 0, at: 0 }; } }
+  function setTries(o) { try { localStorage.setItem(LOCK_KEY + '_t', JSON.stringify(o)); } catch (e) { } }
+  function blocked() { var t = tries(); return (t.n >= 5) && (Date.now() - t.at < 60000); }
+
+  function setupScreen(after) {
+    var el = card('<h2>اقفل البرنامج برمز</h2>' +
+      '<p>اكتب رمز من 4 لـ 8 أرقام. هيتطلب منك كل مرة تفتح البرنامج على الموبايل ده.</p>' +
+      '<label class="aesec-lbl">رمز القفل</label><input class="aesec-in" id="ae1" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8" placeholder="••••">' +
+      '<label class="aesec-lbl">تأكيد الرمز</label><input class="aesec-in" id="ae2" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8" placeholder="••••">' +
+      '<div class="aesec-note">الرمز ده لو نسيته مش هتقدر تفتح البرنامج. مفيش استرجاع من جوه البرنامج.</div>' +
+      '<div class="aesec-err" id="aeerr"></div>' +
+      '<button class="aesec-btn" id="aesave">احفظ الرمز</button>');
+    var a = el.querySelector('#ae1'), b = el.querySelector('#ae2'), ok = el.querySelector('#aesave'), err = el.querySelector('#aeerr');
+    function fail(m) { err.textContent = m; err.style.display = 'block'; }
+    function go() {
+      var c1 = (a.value || '').trim(), c2 = (b.value || '').trim();
+      err.style.display = 'none';
+      if (!/^\d{4,8}$/.test(c1)) return fail('الرمز لازم يكون من 4 لـ 8 أرقام');
+      if (c1 !== c2) return fail('الرمزين مش زي بعض');
+      ok.disabled = true;
+      var salt = rnd(16);
+      pbkdf2(c1, salt, LOCK_ITER).then(function (bits) {
+        setRec({ v: 1, salt: b64(salt), iter: LOCK_ITER, hash: b64(bits), at: Date.now() });
+        setTries({ n: 0, at: 0 });
+        unlocked = true; close();
+        if (after) after(); else cfg.onReady();
+        cfg.toast('اتقفل البرنامج بالرمز');
+      }).catch(function () { ok.disabled = false; fail('حصلت مشكلة، حاول تاني'); });
+    }
+    ok.addEventListener('click', go);
+    b.addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
+    setTimeout(function () { try { a.focus(); } catch (e) { } }, 120);
+  }
+
+  function unlockScreen(after) {
+    var r = rec();
+    if (!r) return setupScreen(after);
+    var el = card('<h2>البرنامج مقفول</h2>' +
+      '<p>اكتب رمز القفل اللي عملته على الموبايل ده.</p>' +
+      '<label class="aesec-lbl">رمز القفل</label><input class="aesec-in" id="ae1" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8" placeholder="••••">' +
+      '<div class="aesec-err" id="aeerr"></div>' +
+      '<button class="aesec-btn" id="aeopen">افتح</button>' +
+      '<button class="aesec-btn alt" id="aeforgot">نسيت الرمز؟</button>');
+    var inp = el.querySelector('#ae1'), ok = el.querySelector('#aeopen'), err = el.querySelector('#aeerr'), fg = el.querySelector('#aeforgot');
+    function fail(m) { err.textContent = m; err.style.display = 'block'; }
+    function go() {
+      var code = (inp.value || '').trim();
+      err.style.display = 'none';
+      if (!/^\d{4,8}$/.test(code)) return fail('اكتب الرمز كامل');
+      if (blocked()) return fail('محاولات كتير. استنى دقيقة وحاول تاني');
+      ok.disabled = true;
+      pbkdf2(code, unb64(r.salt), r.iter || LOCK_ITER).then(function (bits) {
+        if (b64(bits) === r.hash) {
+          setTries({ n: 0, at: 0 });
+          unlocked = true; close();
+          if (after) after(); else cfg.onReady();
+        } else {
+          var t = tries(); t.n = (t.n || 0) + 1; t.at = Date.now(); setTries(t);
+          ok.disabled = false; inp.value = ''; fail('الرمز غلط');
+        }
+      }).catch(function () { ok.disabled = false; fail('حصلت مشكلة، حاول تاني'); });
+    }
+    ok.addEventListener('click', go);
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
+    fg.addEventListener('click', function () { fail('لو الرمز ضاع: امسح بيانات الموقع من إعدادات المتصفح، وبعدين افتح البرنامج وارجّع نسخة احتياطية مشفّرة.'); });
+    setTimeout(function () { try { inp.focus(); } catch (e) { } }, 120);
+  }
+
+  function gate(onReady) {
+    cfg.onReady = onReady || cfg.onReady || function () { };
+    if (!hasCrypto()) { unlocked = true; cfg.onReady(); return; }
+    if (!rec()) setupScreen(); else unlockScreen();
+  }
+
+  function passModal(title, note, okLabel, single, cb) {
+    var el = card('<h2>' + title + '</h2>' + (note ? '<p>' + note + '</p>' : '') +
+      '<label class="aesec-lbl">' + (single ? 'كلمة السر' : 'كلمة السر (8 حروف على الأقل)') + '</label><input class="aesec-in" id="aep1" type="password" autocomplete="new-password">' +
+      (single ? '' : '<label class="aesec-lbl">تأكيد كلمة السر</label><input class="aesec-in" id="aep2" type="password" autocomplete="new-password">') +
+      (single ? '' : '<div class="aesec-note">لو نسيت كلمة السر مش ممكن نرجّع الملف. احفظها في مكان آمن.</div>') +
+      '<div class="aesec-err" id="aeerr"></div>' +
+      '<button class="aesec-btn" id="aeok">' + okLabel + '</button>' +
+      '<button class="aesec-btn alt" id="aecancel">إلغاء</button>');
+    var p1 = el.querySelector('#aep1'), p2 = el.querySelector('#aep2'), ok = el.querySelector('#aeok'), cancel = el.querySelector('#aecancel'), err = el.querySelector('#aeerr');
+    function fail(m) { err.textContent = m; err.style.display = 'block'; }
+    function go() {
+      var v1 = p1.value || '';
+      err.style.display = 'none';
+      if (!single && v1.length < 8) return fail('كلمة السر 8 حروف على الأقل');
+      if (single && !v1) return fail('اكتب كلمة السر');
+      if (!single && v1 !== (p2.value || '')) return fail('كلمتين السر مش زي بعض');
+      close(); cb(v1);
+    }
+    ok.addEventListener('click', go);
+    cancel.addEventListener('click', close);
+    (p2 || p1).addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
+    setTimeout(function () { try { p1.focus(); } catch (e) { } }, 120);
+  }
+
+  function encrypt(pass) {
+    var salt = rnd(16), iv = rnd(12), payload = JSON.stringify(cfg.getData());
+    return pbkdf2(pass, salt, ENC_ITER).then(function (bits) {
+      return crypto.subtle.importKey('raw', bits, { name: 'AES-GCM' }, false, ['encrypt']);
+    }).then(function (key) {
+      return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, key, new TextEncoder().encode(payload));
+    }).then(function (ct) {
+      return JSON.stringify({ app: cfg.app, v: 2, enc: 'AES-GCM', kdf: 'PBKDF2-SHA256', iter: ENC_ITER, salt: b64(salt), iv: b64(iv), ct: b64(ct), savedAt: Date.now() }, null, 1);
+    });
+  }
+  function decrypt(env, pass) {
+    var salt = unb64(env.salt), iv = unb64(env.iv), ct = unb64(env.ct), iter = env.iter || ENC_ITER;
+    return pbkdf2(pass, salt, iter).then(function (bits) {
+      return crypto.subtle.importKey('raw', bits, { name: 'AES-GCM' }, false, ['decrypt']);
+    }).then(function (key) { return crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv }, key, ct); })
+      .then(function (buf) { return JSON.parse(new TextDecoder().decode(buf)); });
+  }
+  function dl(name, content, mime) {
+    try {
+      var blob = new Blob([content], { type: mime + ';charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url; a.download = name;
+      document.body.appendChild(a); a.click();
+      setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 2000);
+      return true;
+    } catch (e) { return false; }
+  }
+
+  return {
+    config: function (o) { for (var k in o) cfg[k] = o[k]; return this; },
+    gate: gate,
+    lockNow: function () { if (!rec()) return setupScreen(function () { cfg.onReady(); }); unlocked = false; unlockScreen(function () { cfg.onReady(); }); },
+    changeCode: function () {
+      var r = rec(); if (!r) return setupScreen(function () { cfg.onReady(); });
+      passModal('غيّر رمز القفل', 'اكتب رمز القفل الحالي الأول.', 'التالي', true, function (code) {
+        pbkdf2(code, unb64(r.salt), r.iter || LOCK_ITER).then(function (bits) {
+          if (b64(bits) !== r.hash) { cfg.toast('الرمز الحالي غلط'); return; }
+          setTries({ n: 0, at: 0 });
+          setupScreen(function () { cfg.onReady(); });
+        }).catch(function () { cfg.toast('حصلت مشكلة، حاول تاني'); });
+      });
+    },
+    exportEncrypted: function () {
+      if (!hasCrypto()) { cfg.toast('الجهاز مش بيدعم التشفير'); return; }
+      passModal('حمّل نسخة مشفّرة', 'النسخة هتتشفر بكلمة سر تختارها، ومن غيرها الملف مش هيتقري.', 'تمام', false, function (pass) {
+        encrypt(pass).then(function (env) {
+          var name = cfg.filePrefix + '-' + new Date().toISOString().slice(0, 10) + '.enc.json';
+          if (dl(name, env, 'application/json')) cfg.toast('اتحفظ ملف النسخة المشفّرة');
+          else cfg.toast('التحميل مش شغال — جرّب من كروم');
+        }).catch(function () { cfg.toast('حصلت مشكلة في التشفير، حاول تاني'); });
+      });
+    },
+    copyEncrypted: function () {
+      if (!hasCrypto()) { cfg.toast('الجهاز مش بيدعم التشفير'); return; }
+      passModal('انسخ النسخة المشفّرة', 'النسخة هتتشفر بكلمة سر تختارها.', 'تمام', false, function (pass) {
+        encrypt(pass).then(function (env) {
+          try { navigator.clipboard.writeText(env).then(function () { cfg.toast('اتنسخت النسخة المشفّرة'); }, function () { cfg.toast('النسخ مش متاح'); }); }
+          catch (e) { cfg.toast('النسخ مش متاح'); }
+        }).catch(function () { cfg.toast('حصلت مشكلة في التشفير'); });
+      });
+    },
+    importText: function (raw) {
+      var data;
+      try { data = JSON.parse(raw); } catch (e) { cfg.toast('الملف مش مقروء'); return; }
+      if (data && data.v === 2 && data.enc === 'AES-GCM' && data.ct) {
+        if (!hasCrypto()) { cfg.toast('الجهاز مش بيدعم فك التشفير'); return; }
+        passModal('فك تشفير النسخة', 'اكتب كلمة السر اللي استخدمتها وقت ما عملت النسخة.', 'افتح النسخة', true, function (pass) {
+          decrypt(data, pass).then(function (obj) { cfg.applyData(obj); }).catch(function () { cfg.toast('كلمة السر غلط أو الملف بايظ'); });
+        });
+        return;
+      }
+      cfg.applyData(data);
+    },
+    pickAndImport: function () {
+      var inp = document.createElement('input');
+      inp.type = 'file'; inp.accept = '.json,application/json';
+      inp.onchange = function () {
+        var f = inp.files[0]; if (!f) return;
+        var r = new FileReader();
+        r.onload = function () { AESec.importText(r.result); };
+        r.readAsText(f);
+      };
+      inp.click();
+    },
+    isSet: function () { return !!rec(); }
+  };
+})();
+
+
+AESec.config({
+  app: 'dawrat-farakh',
+  filePrefix: 'dawrat-backup',
+  getData: function () { return S; },
+  applyData: function (d) {
+    if (!d || !d.cycles) { toast('الملف مش نسخة صالحة'); return; }
+    S = d; if (!S.notified) S.notified = {};
+    save(); view = { name: 'home', id: null }; render();
+    toast('تم استرجاع البيانات');
+  },
+  toast: function (m) { try { toast(m); } catch (e) { } }
+});
+
 /* ===== التشغيل ===== */
-load();
 document.addEventListener('click', function (e) {
   var el = e.target.closest ? e.target.closest('[data-act]') : null;
   if (!el) return;
@@ -1165,9 +1396,12 @@ document.addEventListener('visibilitychange', function () {
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('sw.js').catch(function () { });
 }
-render();
-checkReminders();
-setInterval(checkReminders, 30000);
+AESec.gate(function () {
+  load();
+  render();
+  checkReminders();
+  setInterval(checkReminders, 30000);
+});
 
 </script>
 </body>
